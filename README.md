@@ -20,12 +20,15 @@ platform: FiveM
 specialties: [API, Backend, C#, Lua, DevOps]
 ```
 
-### 02 / SERVER PORTFOLIO
+### 02 / SERVER PORTFOLIO — 12 PROJECTS
 
 <table>
 <tr><td width="50%" align="center"><img src="assets/district-773.png" width="280" alt="District 773 logo"/><br/><b>District 773</b><br/><code>FiveM Development</code></td><td width="50%" align="center"><b>South Central V1</b><br/><code>FiveM Development</code></td></tr>
 <tr><td align="center"><img src="assets/rockbottom.png" width="280" alt="RockBottom logo"/><br/><b>RockBottom Roleplay</b><br/><code>FiveM Development</code></td><td align="center"><img src="assets/2fargone.png" width="180" alt="2FarGone logo"/><br/><b>2FarGone Rz</b><br/><code>Private Group Redzone</code></td></tr>
 <tr><td align="center"><b>The Park RolePlay</b><br/><code>FiveM Development</code></td><td align="center"><img src="assets/a-day-in-la.png" width="140" alt="A Day In La logo"/><br/><b>A Day In La</b><br/><code>FiveM Development</code></td></tr>
+<tr><td align="center"><img src="assets/iron-valley.png" width="280" alt="Iron Valley RP logo"/><br/><b>Iron Valley RP</b><br/><code>FiveM Development</code></td><td align="center"><img src="assets/liberty-heights.png" width="280" alt="Liberty Heights RP logo"/><br/><b>Liberty Heights RP</b><br/><code>FiveM Development</code></td></tr>
+<tr><td align="center"><img src="assets/midnight-county.png" width="280" alt="Midnight County RP logo"/><br/><b>Midnight County RP</b><br/><code>FiveM Development</code></td><td align="center"><img src="assets/westside-legends.png" width="280" alt="Westside Legends RP logo"/><br/><b>Westside Legends RP</b><br/><code>FiveM Development</code></td></tr>
+<tr><td align="center"><img src="assets/blacktop-empire.png" width="280" alt="Blacktop Empire RP logo"/><br/><b>Blacktop Empire RP</b><br/><code>FiveM Development</code></td><td align="center"><img src="assets/neon-district.png" width="280" alt="Neon District RP logo"/><br/><b>Neon District RP</b><br/><code>FiveM Development</code></td></tr>
 </table>
 
 
@@ -198,6 +201,151 @@ end
 ```
 
 The integration requires a configured HTTPS endpoint, trusted routes and server-only credentials. Secrets must never be committed to a public repository.
+
+---
+
+#### 07 — Iron Valley RP
+
+`ECONOMY / TRANSACTION ENGINEERING`
+
+An urban roleplay concept with an economy-oriented technical showcase. The example uses an atomic conditional debit to prevent concurrent purchases from overdrawing a balance.
+
+```lua
+local function debit(accountId, amount)
+    if type(amount) ~= "number" or amount % 1 ~= 0
+        or amount < 1 or amount > 1000000 then return false end
+    local changed = MySQL.update.await(
+        "UPDATE accounts SET balance = balance - ? WHERE id = ? AND balance >= ?",
+        { amount, accountId, amount }
+    )
+    return changed == 1
+end
+exports("Debit", debit)
+```
+
+Requires oxmysql and a compatible accounts table. A full purchase must combine debit and item delivery in a transaction; account identity must be resolved by trusted server logic.
+
+---
+
+#### 08 — Liberty Heights RP
+
+`VEHICLE PERSISTENCE / SQL`
+
+A metropolitan roleplay concept with a vehicle ownership and garage persistence showcase. The backend scopes vehicle retrieval to the authenticated player identifier.
+
+```lua
+exports("GetOwnedVehicles", function(src)
+    local license = GetPlayerIdentifierByType(src, "license")
+    if not license then return {} end
+    return MySQL.query.await(
+        "SELECT plate, model, stored FROM vehicles WHERE owner = ?",
+        { license }
+    ) or {}
+end)
+```
+
+Requires oxmysql and a vehicles schema. Vehicle spawning and ownership transfers require separate server-side authorization.
+
+---
+
+#### 09 — Midnight County RP
+
+`DISPATCH / EVENT-DRIVEN SYSTEMS`
+
+A county roleplay concept with a dispatch-oriented technical showcase. The example routes server-generated incidents to authorized responders rather than broadcasting them to every player.
+
+```lua
+exports("DispatchIncident", function(message, coords)
+    if type(message) ~= "string" or #message > 200 then return end
+    if type(coords) ~= "vector3" then return end
+    for _, id in ipairs(GetPlayers()) do
+        if IsPlayerAceAllowed(id, "midnight.dispatch") then
+            TriggerClientEvent("midnight:dispatch", tonumber(id), {
+                message = message,
+                location = { x = coords.x, y = coords.y, z = coords.z }
+            })
+        end
+    end
+end)
+```
+
+Requires ACE configuration and a corresponding client event handler. Incident creation should remain restricted to trusted server resources.
+
+---
+
+#### 10 — Westside Legends RP
+
+`JOB SYSTEMS / AUTHORIZATION`
+
+A West Coast-inspired roleplay concept with a job and permission management showcase. The example keeps job assignments on the server and checks staff authorization before changing them.
+
+```lua
+local jobs = {}
+local allowed = { civilian = true, mechanic = true, medic = true }
+RegisterCommand("assignjob", function(src, args)
+    if src ~= 0 and not IsPlayerAceAllowed(src, "westside.jobs") then return end
+    local target, job = tonumber(args[1]), args[2]
+    if not target or not GetPlayerName(target) or not allowed[job] then return end
+    jobs[target] = job
+    Player(target).state:set("job", job, true)
+end, false)
+AddEventHandler("playerDropped", function()
+    jobs[source] = nil
+end)
+```
+
+Requires ACE configuration. This example stores jobs in memory; production persistence and privileged actions must use authoritative server data.
+
+---
+
+#### 11 — Blacktop Empire RP
+
+`INVENTORY / BACKEND VALIDATION`
+
+An urban roleplay concept with an inventory-oriented technical showcase. The example uses an atomic stock decrement to avoid negative quantities under concurrent requests.
+
+```lua
+local function consume(owner, item, count)
+    if type(item) ~= "string" or type(count) ~= "number"
+        or count % 1 ~= 0 or count < 1 or count > 100 then return false end
+    return MySQL.update.await(
+        "UPDATE inventory SET quantity = quantity - ? WHERE owner = ? AND item = ? AND quantity >= ?",
+        { count, owner, item, count }
+    ) == 1
+end
+exports("ConsumeItem", consume)
+```
+
+Requires oxmysql and a unique owner/item database key. Trusted server resources must resolve ownership and validate the gameplay action before consuming items.
+
+---
+
+#### 12 — Neon District RP
+
+`NUI / ASYNCHRONOUS INTERFACES`
+
+A nightlife-inspired urban roleplay concept with a frontend and asynchronous interface showcase. The example wraps NUI requests with timeout handling and JSON response validation.
+
+```javascript
+async function nuiRequest(action, payload = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+        const res = await fetch(`https://${GetParentResourceName()}/${action}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`NUI request failed: ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+```
+
+Requires corresponding Lua NUI callbacks that always return a response. Privileged actions must be validated by the server.
 
 ---
 
