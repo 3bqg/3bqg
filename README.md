@@ -1,6 +1,6 @@
 <div align="center">
 
-# 3 B Q G
+# 3BQG
 
 `API / BACKEND / C# / LUA / DEVOPS`
 
@@ -18,6 +18,7 @@
 alias: 3bqg
 platform: FiveM
 specialties: [API, Backend, C#, Lua, DevOps]
+(Some Images Are AI Due To The Fact I lost Server(s) Official Watermark / Icon)
 ```
 
 ### 02 / SERVER PORTFOLIO — 12 PROJECTS
